@@ -85,7 +85,7 @@ class ParserTestCase(unittest.TestCase):
         '''Test UFWCommand.parse()'''
         c = ufw.parser.UFWCommand('basic', 'status')
         pr = c.parse(['status'])
-        self.assertEqual('status', pr.action, "%s != 'status'" % (pr.action))
+        self.assertEquals('status', pr.action, "%s != 'status'" % (pr.action))
 
     def test_ufwcommandbasic_parse_with_arg(self):
         '''Test UFWCommand.parse() - basic with arg'''
@@ -372,7 +372,7 @@ class ParserTestCase(unittest.TestCase):
 
             #print("Result: rule %s" % res)
 
-        self.assertEqual(len(errors), 0,
+        self.assertEquals(len(errors), 0,
                           "Rules did not match:\n%s\n(%d of %d)" % \
                           ("\n".join(errors), len(errors), count))
         print("%d rules checked" % count)
@@ -390,7 +390,7 @@ class ParserTestCase(unittest.TestCase):
 
             # TODO: more tests here by sending the cmd and the pr to a helper
             action = cmd[1]
-            self.assertEqual(action, pr.action, "%s != %s" % (action, \
+            self.assertEquals(action, pr.action, "%s != %s" % (action, \
                                                                pr.action))
 
             del_cmd = cmd + []
@@ -402,7 +402,7 @@ class ParserTestCase(unittest.TestCase):
 
             # TODO: more tests here by sending the cmd and the pr to a helper
             action = del_cmd[2]
-            self.assertEqual(action, pr.action, "%s != %s" % (action, \
+            self.assertEquals(action, pr.action, "%s != %s" % (action, \
                                                                pr.action))
             ins_cmd = cmd + []
             ins_cmd.insert(1, 'insert')
@@ -414,7 +414,7 @@ class ParserTestCase(unittest.TestCase):
 
             # TODO: more tests here by sending the cmd and the pr to a helper
             action = ins_cmd[3]
-            self.assertEqual(action, pr.action, "%s != %s" % (action, \
+            self.assertEquals(action, pr.action, "%s != %s" % (action, \
                                                                pr.action))
         print("%d rules checked" % count)
 
@@ -564,7 +564,7 @@ class ParserTestCase(unittest.TestCase):
 
             # TODO: more tests here by sending the cmd and the pr to a helper
             action = cmd[1]
-            self.assertEqual(action, pr.action, "%s != %s" % (action, \
+            self.assertEquals(action, pr.action, "%s != %s" % (action, \
                                                                pr.action))
 
         print("%d rules checked" % count)
@@ -655,7 +655,7 @@ class ParserTestCase(unittest.TestCase):
                     action = 'update-with-new'
                 elif action == 'default':
                     action = "default-%s" % cmd[2]
-                self.assertEqual(action, pr.action, "%s != %s" % (action, \
+                self.assertEquals(action, pr.action, "%s != %s" % (action, \
                                                                    pr.action))
 
     def test_default_parse(self):
@@ -691,7 +691,7 @@ class ParserTestCase(unittest.TestCase):
                 if len(cmd) >= 3:
                     pol = cmd[2]
                 action = "default-%s-%s" % (cmd[1], pol)
-                self.assertEqual(action, pr.action, "%s != %s" % (action, \
+                self.assertEquals(action, pr.action, "%s != %s" % (action, \
                                                                    pr.action))
 
     def test_logging_parse(self):
@@ -724,7 +724,7 @@ class ParserTestCase(unittest.TestCase):
                 action = "logging-%s" % (cmd[1])
                 if cmd[1] != "on" and cmd[1] != "off":
                     action = "logging-on_%s" % (cmd[1])
-                self.assertEqual(action, pr.action, "%s != %s" % (action, \
+                self.assertEquals(action, pr.action, "%s != %s" % (action, \
                                                                    pr.action))
 
     def test_status_parse(self):
@@ -753,7 +753,7 @@ class ParserTestCase(unittest.TestCase):
                 action = cmd[0]
                 if len(cmd) > 1:
                     action = "%s-%s" % (cmd[0], cmd[1])
-                self.assertEqual(action, pr.action, "%s != %s" % (action, \
+                self.assertEquals(action, pr.action, "%s != %s" % (action, \
                                                                    pr.action))
 
     def test_show_parse(self):
@@ -785,7 +785,7 @@ class ParserTestCase(unittest.TestCase):
 
                 # TODO: more tests here by sending the cmd and the pr to a
                 # helper
-                self.assertEqual(action, pr.action, "%s != %s" % (action, \
+                self.assertEquals(action, pr.action, "%s != %s" % (action, \
                                                                    pr.action))
 
 

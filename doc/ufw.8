@@ -11,8 +11,6 @@ use interface for the user.
 .TP
 ufw [\fB\-\-dry\-run\fR] \fBenable|disable|reload\fR
 .TP
-ufw [\fB\-\-force\fR] \fBenable\fR
-.TP
 ufw [\fB\-\-dry\-run\fR] \fBdefault\fR allow|deny|reject [incoming|outgoing|routed]
 .TP
 ufw [\fB\-\-dry\-run\fR] \fBlogging\fR on|off|LEVEL
@@ -45,7 +43,7 @@ show help message and exit
 don't modify anything, just show the changes
 .TP
 \fBenable\fR
-reloads firewall and enables firewall on boot. See \fBREMOTE MANAGEMENT\fR.
+reloads firewall and enables firewall on boot.
 .TP
 \fBdisable\fR
 unloads firewall and disables firewall on boot
@@ -381,7 +379,7 @@ Details on the firewall profile for a given application can be seen with:
 
   ufw app info <name>
 
-where '<name>' is one of the applications seen with the \fBapp list\fR command.
+where '<name>' is one of the applications seen with the \fFapp list\fR command.
 Users may also specify \fBall\fR to see the profiles for all known
 applications.
 

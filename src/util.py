@@ -480,7 +480,7 @@ def _valid_dotted_quads(nm, v6):
         return False
     else:
         if re.match(r'^[0-9]+\.[0-9\.]+$', nm):
-            quads = nm.split('.')
+            quads = re.split('\.', nm)
             if len(quads) != 4:
                 return False
             for q in quads:
@@ -742,7 +742,7 @@ def get_iptables_version(exe=None):
     (rc, out) = cmd([exe, '-V'])
     if rc != 0:
         raise OSError(errno.ENOENT, "Error running '%s'" % (exe))
-    tmp = out.split()
+    tmp = re.split('\s', out)
     return re.sub('^v', '', tmp[1])
 
 

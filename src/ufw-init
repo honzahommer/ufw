@@ -31,12 +31,6 @@ if [ "$1" = "--datadir" ] && [ -n "$2" ]; then
 fi
 export DATA_DIR="$datadir"
 
-# Debian/Ubuntu: small boot speed improvement
-. "${rootdir}#CONFIG_PREFIX#/ufw/ufw.conf"
-if [ "$1" = "start" ] && [ "$2" = "quiet" ] && [ "$ENABLED" = "no" ]; then
-    exit 0
-fi
-
 if [ -s "${rootdir}#STATE_PREFIX#/ufw-init-functions" ]; then
     . "${rootdir}#STATE_PREFIX#/ufw-init-functions"
 else

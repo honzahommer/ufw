@@ -111,7 +111,7 @@ def run_unittest(*classes):
 
     suite = unittest.TestSuite()
     for cls in classes:
-        suite.addTest(unittest.TestLoader().loadTestsFromTestCase(cls))
+        suite.addTest(unittest.makeSuite(cls))
 
     runner = unittest.TextTestRunner(sys.stdout, verbosity=2)
     result = runner.run(suite)
