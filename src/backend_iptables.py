@@ -259,6 +259,21 @@ class UFWBackendIptables(ufw.backend.UFWBackend):
 
         return out
 
+    def _table_members(self, name):
+        '''Return live members of ipset NAME as a list, or [] on error.'''
+        (rc, out) = cmd(['ipset', 'list', name, '-output', 'plain'])
+        if rc != 0:
+            return []
+        members = []
+        in_members = False
+        for line in out.splitlines():
+            if line.startswith('Members:'):
+                in_members = True
+                continue
+            if in_members and line.strip():
+                members.append(line.strip())
+        return members
+
     def get_status(self, verbose=False, show_count=False):
         '''Show ufw managed rules'''
         out = ""
@@ -311,7 +326,12 @@ class UFWBackendIptables(ufw.backend.UFWBackend):
                 port = ""
                 tmp = ""
                 if loc == "dst":
-                    tmp = r.dst
+                    if r.dst_table:
+                        members = self._table_members(r.dst_table) if verbose else []
+                        tmp = ("%s table(%s)" % (','.join(members), r.dst_table)
+                               if members else "table(%s)" % r.dst_table)
+                    else:
+                        tmp = r.dst
                     if not verbose and r.dapp != "":
                         port = r.dapp
                         if r.v6 and tmp == "::/0":
@@ -319,7 +339,12 @@ class UFWBackendIptables(ufw.backend.UFWBackend):
                     else:
                         port = r.dport
                 else:
-                    tmp = r.src
+                    if r.src_table:
+                        members = self._table_members(r.src_table) if verbose else []
+                        tmp = ("%s table(%s)" % (','.join(members), r.src_table)
+                               if members else "table(%s)" % r.src_table)
+                    else:
+                        tmp = r.src
                     if not verbose and r.sapp != "":
                         port = r.sapp
                         if r.v6 and tmp == "::/0":
@@ -749,13 +774,27 @@ class UFWBackendIptables(ufw.backend.UFWBackend):
                             if ':' in action:
                                 forward = True
                                 action = action.split(':')[1]
+
+                            # Decode table references stored as table:NAME in
+                            # the dst (tmp[3]) and src (tmp[5]) tuple fields.
+                            dst_raw = tmp[3]
+                            src_raw = tmp[5]
+                            dst_table = ""
+                            src_table = ""
+                            if dst_raw.startswith("table:"):
+                                dst_table = dst_raw[6:]
+                                dst_raw = "0.0.0.0/0"
+                            if src_raw.startswith("table:"):
+                                src_table = src_raw[6:]
+                                src_raw = "0.0.0.0/0"
+
                             if len(tmp) < 8:
-                                rule = UFWRule(action, tmp[1], tmp[2], tmp[3],
-                                               tmp[4], tmp[5], dtype, forward,
+                                rule = UFWRule(action, tmp[1], tmp[2], dst_raw,
+                                               tmp[4], src_raw, dtype, forward,
                                                comment)
                             else:
-                                rule = UFWRule(action, tmp[1], tmp[2], tmp[3],
-                                               tmp[4], tmp[5], dtype, forward,
+                                rule = UFWRule(action, tmp[1], tmp[2], dst_raw,
+                                               tmp[4], src_raw, dtype, forward,
                                                comment)
                                 # Removed leading [sd]app_ and unescape spaces
                                 pat_space = re.compile('%20')
@@ -763,6 +802,10 @@ class UFWBackendIptables(ufw.backend.UFWBackend):
                                     rule.dapp = pat_space.sub(' ', tmp[6])
                                 if tmp[7] != "-":
                                     rule.sapp = pat_space.sub(' ', tmp[7])
+                            if dst_table:
+                                rule.dst_table = dst_table
+                            if src_table:
+                                rule.src_table = src_table
                             if interface_in != "":
                                 rule.set_interface("in", interface_in)
                             if interface_out != "":
@@ -874,10 +917,15 @@ class UFWBackendIptables(ufw.backend.UFWBackend):
                 else:
                     ifaces += "%s_%s" % (r.direction, r.interface_out)
 
+            # Encode table references as table:NAME in the tuple's dst/src
+            # fields so they can be reconstructed by _read_rules().
+            tuple_dst = ("table:" + r.dst_table) if r.dst_table else r.dst
+            tuple_src = ("table:" + r.src_table) if r.src_table else r.src
+
             if r.dapp == "" and r.sapp == "":
                 tstr = "\n### tuple ### %s %s %s %s %s %s %s" % \
-                     (action, r.protocol, r.dport, r.dst, r.sport, r.src,
-                      ifaces)
+                     (action, r.protocol, r.dport, tuple_dst, r.sport,
+                      tuple_src, ifaces)
                 if r.comment != '':
                     tstr += " comment=%s" % r.comment
                 ufw.util.write_to_file(fd, tstr + "\n")
@@ -890,8 +938,8 @@ class UFWBackendIptables(ufw.backend.UFWBackend):
                 if r.sapp:
                     sapp = pat_space.sub('%20', r.sapp)
                 tstr = "\n### tuple ### %s %s %s %s %s %s %s %s %s" % \
-                       (action, r.protocol, r.dport, r.dst, r.sport, r.src, \
-                        dapp, sapp, ifaces)
+                       (action, r.protocol, r.dport, tuple_dst, r.sport,
+                        tuple_src, dapp, sapp, ifaces)
                 if r.comment != '':
                     tstr += " comment=%s" % r.comment
                 ufw.util.write_to_file(fd, tstr + "\n")

@@ -513,6 +513,7 @@ ports=80/tcp
 
     def test_get_status(self):
         '''Test get_status()'''
+        self._update_sysctl()
         # build up some rules
         cmds_sim = tests.unit.support.get_sample_rule_commands_simple()
         cmds_ext = tests.unit.support.get_sample_rule_commands_extended()
@@ -558,6 +559,7 @@ ports=80/tcp
 
     def test_lp1838764(self):
         '''Test get_status() - LP: #1838764'''
+        self._update_sysctl()
         # build up some rules
         cmds = [
             ['rule', 'allow', 'from', '192.168.1.0/24', 'to', '192.168.1.0/24', 'app', 'SSH'],

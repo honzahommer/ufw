@@ -64,6 +64,9 @@ class UFWRule:
         self.direction = ""
         self.forward = forward
         self.comment = ""
+        # ipset table references - when set, these replace -s/-d in format_rule()
+        self.src_table = ""
+        self.dst_table = ""
         try:
             self.set_action(action)
             self.set_protocol(protocol)
@@ -108,6 +111,8 @@ class UFWRule:
         rule.direction = self.direction
         rule.forward = self.forward
         rule.comment = self.comment
+        rule.src_table = self.src_table
+        rule.dst_table = self.dst_table
 
         return rule
 
@@ -137,11 +142,15 @@ class UFWRule:
                 elif self.sport != "any":
                     rule_str += " --sports " + self.sport
 
-        if self.dst != "0.0.0.0/0" and self.dst != "::/0":
+        if self.dst_table:
+            rule_str += " -m set --match-set %s dst" % self.dst_table
+        elif self.dst != "0.0.0.0/0" and self.dst != "::/0":
             rule_str += " -d " + self.dst
         if not self.multi and self.dport != "any":
             rule_str += " --dport " + self.dport
-        if self.src != "0.0.0.0/0" and self.src != "::/0":
+        if self.src_table:
+            rule_str += " -m set --match-set %s src" % self.src_table
+        elif self.src != "0.0.0.0/0" and self.src != "::/0":
             rule_str += " -s " + self.src
         if not self.multi and self.sport != "any":
             rule_str += " --sport " + self.sport
@@ -456,6 +465,12 @@ class UFWRule:
             debug(dbg_msg)
             return 1
         if x.forward != y.forward:
+            debug(dbg_msg)
+            return 1
+        if x.src_table != y.src_table:
+            debug(dbg_msg)
+            return 1
+        if x.dst_table != y.dst_table:
             debug(dbg_msg)
             return 1
         if x.action == y.action and x.logtype == y.logtype and \

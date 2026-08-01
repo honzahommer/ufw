@@ -19,7 +19,7 @@
 _ufw_commands()
 {
     commands=$(ufw --help | sed -e '1,/^Commands:/d' -e '/^Application profile commands:/Q' -e 's/^[ \t]\+\([a-z|]\+\)[ \t]\+.*/\1/g' -e 's/|/ /g' | uniq)
-    echo "$commands app"
+    echo "$commands app table"
 }
 
 _ufw_app_commands()
@@ -57,6 +57,21 @@ _ufw_status_commands()
     echo "numbered verbose"
 }
 
+_ufw_table_names()
+{
+    local tablesdir="/etc/ufw/tables.d"
+    if [ -d "$tablesdir" ]; then
+        for f in "$tablesdir"/*.table; do
+            [ -f "$f" ] && basename "$f" .table
+        done
+    fi
+}
+
+_ufw_table_subcommands()
+{
+    echo "create create-or-flush list add del flush destroy"
+}
+
 _have ufw &&
 _ufw()
 {
@@ -86,6 +101,17 @@ _ufw()
             ;;
         default)
             COMPREPLY=( $( compgen -W "$(_ufw_default_commands)" -- $cur ) )
+            ;;
+        table)
+            COMPREPLY=( $( compgen -W "$(_ufw_table_names)" -- $cur ) )
+            ;;
+        esac
+    elif [ $COMP_CWORD -eq 3 ] && [ "${COMP_WORDS[1]}" = "table" ]; then
+        COMPREPLY=( $( compgen -W "$(_ufw_table_subcommands)" -- $cur ) )
+    elif [ $COMP_CWORD -eq 4 ] && [ "${COMP_WORDS[1]}" = "table" ]; then
+        case "${COMP_WORDS[3]}" in
+        create|create-or-flush)
+            COMPREPLY=( $( compgen -W "addr" -- $cur ) )
             ;;
         esac
     fi

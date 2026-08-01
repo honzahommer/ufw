@@ -1,3 +1,9 @@
+ufw (0.36.2-9.1-ipset) UNRELEASED; urgency=medium
+
+  * Add ipsets support
+
+ -- Honza Hommer <honza@hommer.cz>  Mon, 15 Jun 2026 22:15:49 +0200
+
 ufw (0.36.2-9) unstable; urgency=medium
 
   * 0008-fix-tests-with-python313.path: (Closes: 1092511)

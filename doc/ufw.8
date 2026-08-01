@@ -579,9 +579,40 @@ framework which allows administrators to modify default behavior as well as
 take full advantage of netfilter. See the \fBufw\-framework\fR manual page for
 more information.
 
+.SH IPSET TABLES
+.PP
+\fBufw\fR supports named IP sets (ipsets) backed by the kernel \fBipset\fR facility. Sets are stored as \fIhash:ip\fR tables in \fB#CONFIG_PREFIX#/ufw/tables.d/\fR and are automatically restored on firewall start and destroyed on firewall stop.
+.PP
+Set management commands:
+.PP
+.RS
+.nf
+ufw table NAME create [addr]
+ufw table NAME create-or-flush [addr]
+ufw table NAME list
+ufw table NAME add ADDR
+ufw table NAME del ADDR
+ufw table NAME flush
+ufw table NAME destroy
+.fi
+.RE
+.PP
+The optional \fBaddr\fR argument selects the set type; currently only \fBaddr\fR (IPv4 addresses, \fIhash:ip\fR) is supported. \fBcreate-or-flush\fR creates the set if it does not exist, or flushes all its entries if it does.
+.PP
+To reference a set in a firewall rule, use \fBtable(\fINAME\fB)\fR in place of an IP address in the \fBfrom\fR or \fBto\fR position:
+.PP
+.RS
+.nf
+ufw table BLOCKED create
+ufw table BLOCKED add 10.0.0.5
+ufw deny from 'table(BLOCKED)' to any
+.fi
+.RE
+.PP
+Only IPv4 (\fIhash:ip\fR) sets are supported. IPv6 rules that reference a table are not generated.
 .SH SEE ALSO
 .PP
-\fBufw\-framework\fR(8), \fBiptables\fR(8), \fBip6tables\fR(8), \fBiptables\-restore\fR(8), \fBip6tables\-restore\fR(8), \fBsysctl\fR(8), \fBsysctl.conf\fR(5)
+\fBufw\-framework\fR(8), \fBiptables\fR(8), \fBip6tables\fR(8), \fBiptables\-restore\fR(8), \fBip6tables\-restore\fR(8), \fBsysctl\fR(8), \fBsysctl.conf\fR(5), \fBipset\fR(8)
 
 .SH AUTHOR
 .PP

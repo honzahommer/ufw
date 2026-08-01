@@ -190,6 +190,14 @@ class Install(_install, object):
         self.copy_file('src/before.init', init_before_hook)
         self.copy_file('src/after.init', init_after_hook)
 
+        # Install sample tables (like profiles -> applications.d)
+        tables_dir = os.path.join(confdir, 'ufw', 'tables.d')
+        self.mkpath(tables_dir)
+        for f in os.listdir('conf/tables.d'):
+            dst = os.path.join(tables_dir, f)
+            if not os.path.isfile(dst):
+                self.copy_file(os.path.join('conf/tables.d', f), tables_dir)
+
         # Update the installed rules files' permissions
         for f in [ before_rules, after_rules, before6_rules, after6_rules, \
                       user_rules, user6_rules, init_before_hook, \
@@ -285,6 +293,12 @@ print("Found '%s' version '%s'" % (iptables_exe, version))
 if version < "1.4":
     print("WARN: version '%s' has limited IPv6 support. See README for details." % (version), file=sys.stderr)
 
+ipset_exe = shutil.which('ipset')
+if not ipset_exe:
+    print("WARN: 'ipset' not found. Install the 'ipset' package to use table commands.", file=sys.stderr)
+else:
+    print("Found '%s'" % ipset_exe)
+
 setup (name='ufw',
       version=ufw_version,
       description='front-end for Linux firewalling',
@@ -295,7 +309,7 @@ setup (name='ufw',
       license='GPL-3',
       cmdclass={'install': Install},
       package_dir={'ufw': 'staging'},
-      py_modules=['ufw.backend', 'ufw.backend_iptables', 'ufw.common', 'ufw.frontend', 'ufw.util', 'ufw.applications', 'ufw.parser']
+      py_modules=['ufw.backend', 'ufw.backend_iptables', 'ufw.common', 'ufw.frontend', 'ufw.util', 'ufw.applications', 'ufw.parser', 'ufw.table']
 )
 
 shutil.rmtree('staging')

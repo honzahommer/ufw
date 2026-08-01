@@ -105,10 +105,10 @@ class CommonTestCase(unittest.TestCase):
         '''Test _get_attrib()'''
         res = self.rules["any"]._get_attrib()
         search = "'-p all -j ACCEPT', action=allow, comment=, dapp=, " + \
-                 "direction=in, dport=any, dst=0.0.0.0/0, forward=False, " + \
+                 "direction=in, dport=any, dst=0.0.0.0/0, dst_table=, forward=False, " + \
                  "interface_in=, interface_out=, logtype=, multi=False, " + \
                  "position=0, protocol=any, remove=False, sapp=, " + \
-                 "sport=any, src=0.0.0.0/0, updated=False, v6=False"
+                 "sport=any, src=0.0.0.0/0, src_table=, updated=False, v6=False"
         self.assertEqual(res, search, "'%s' != '%s'" % (res, search))
 
     def test_dup_rule(self):

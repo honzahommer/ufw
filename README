@@ -295,6 +295,11 @@ these profiles in their rules. Profiles use the .INI syntax, and examples
 can be found in the examples/ directory. See 'man ufw' for details.
 
 
+Table (ipset) Integration
+-------------------------
+ufw supports named IP sets (ipsets) backed by the kernel ipset facility. Sets are stored as hash:ip tables in /etc/ufw/tables.d and are automatically restored on firewall start and destroyed on firewall stop. See 'man ufw' for details.
+
+
 Upgrading
 ---------
 If upgrading from 0.17 or below to 0.18, new chains to support the 'limit'

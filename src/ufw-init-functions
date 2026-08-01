@@ -129,6 +129,22 @@ ufw_start() {
             fi
         fi
 
+        # Restore ipset tables from saved definitions in tables.d/.
+        # Sets must exist before iptables rules that reference them are loaded.
+        TABLES_DIR="${RULES_PATH}/tables.d"
+        if [ -d "$TABLES_DIR" ]; then
+            for tfile in "${TABLES_DIR}"/*.table ; do
+                [ -f "$tfile" ] || continue
+                tname=$(basename "$tfile" .table)
+                ipset flush "$tname" 2>/dev/null || true
+                ipset destroy "$tname" 2>/dev/null || true
+                if ! ipset restore < "$tfile" ; then
+                    out="${out}\nProblem restoring ipset table '$tname'"
+                    error="yes"
+                fi
+            done
+        fi
+
         execs="iptables"
 
         # IPv6 setup
@@ -424,6 +440,15 @@ ufw_stop() {
     # If we manage the builtins, just return
     if [ "$MANAGE_BUILTINS" = "yes" ]; then
         flush_builtins || error="yes"
+        TABLES_DIR="${RULES_PATH}/tables.d"
+        if [ -d "$TABLES_DIR" ]; then
+            for tfile in "${TABLES_DIR}"/*.table ; do
+                [ -f "$tfile" ] || continue
+                tname=$(basename "$tfile" .table)
+                ipset flush "$tname" 2>/dev/null || true
+                ipset destroy "$tname" 2>/dev/null || true
+            done
+        fi
         if [ -x "$RULES_PATH/after.init" ]; then
             "$RULES_PATH/after.init" stop || error="yes"
         fi
@@ -449,6 +474,18 @@ ufw_stop() {
         $exe -P OUTPUT ACCEPT || error="yes"
         $exe -P FORWARD ACCEPT || error="yes"
     done
+
+    # Flush and destroy ipset tables (after iptables chains are cleared so the
+    # sets are no longer referenced by any rules).
+    TABLES_DIR="${RULES_PATH}/tables.d"
+    if [ -d "$TABLES_DIR" ]; then
+        for tfile in "${TABLES_DIR}"/*.table ; do
+            [ -f "$tfile" ] || continue
+            tname=$(basename "$tfile" .table)
+            ipset flush "$tname" 2>/dev/null || true
+            ipset destroy "$tname" 2>/dev/null || true
+        done
+    fi
 
     if [ -x "$RULES_PATH/after.init" ]; then
         if ! "$RULES_PATH/after.init" stop ; then

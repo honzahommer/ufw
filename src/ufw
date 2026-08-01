@@ -83,6 +83,7 @@ def clean_warning(message, category, filename, lineno, file=None, line=""):
 if __name__ == "__main__":
     warnings.showwarning = clean_warning
     app_action = False
+    table_action = False
     pr = None
 
     # Remember, will have to take --force into account if we use it with 'app'
@@ -92,6 +93,8 @@ if __name__ == "__main__":
 
     if len(args) > idx and args[idx].lower() == "app":
         app_action = True
+    elif len(args) > idx and args[idx].lower() == "table":
+        table_action = True
 
     try:
         pr = ufw.frontend.parse_command(args)
@@ -132,6 +135,8 @@ if __name__ == "__main__":
     try:
         if app_action and 'type' in pr.data and pr.data['type'] == 'app':
             res = ui.do_application_action(pr.action, pr.data['name'])
+        elif table_action and 'type' in pr.data and pr.data['type'] == 'table':
+            res = ui.do_table_action(pr.action, pr.data)
         else:
             bailout = False
             if pr.action == "enable" and not pr.force and \

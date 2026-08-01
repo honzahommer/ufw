@@ -31,5 +31,14 @@ Application profile commands:
  app update PROFILE              update PROFILE
  app default ARG                 set default application policy
 
+Table (ipset) commands:
+ table NAME create [addr|net]    create ip set NAME
+ table NAME create-or-flush [addr|net] create or flush ip set NAME
+ table NAME list                 list ip set NAME
+ table NAME add ADDR             add ADDR to ip set NAME
+ table NAME del ADDR             remove ADDR from ip set NAME
+ table NAME flush                flush ip set NAME
+ table NAME destroy              destroy ip set NAME
+
 
 

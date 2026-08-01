@@ -72,6 +72,9 @@ def parse_command(argv):
         p.register_command(ufw.parser.UFWCommandRule(i))
         p.register_command(ufw.parser.UFWCommandRouteRule(i))
 
+    # Table (ipset) commands
+    p.register_command(ufw.parser.UFWCommandTable('table'))
+
     # Don't require the user to have to specify 'rule' as the command. Instead
     # insert 'rule' into the arguments if this is a rule command.
     if len(argv) > 2:
@@ -131,6 +134,15 @@ Usage: %(progname)s %(command)s
  %(appinfo)-31s show information on %(profile)s
  %(appupdate)-31s update %(profile)s
  %(appdefault)-31s set default application policy
+
+%(tablecommands)s:
+ %(tablecreate)-31s create ip set %(name)s
+ %(tablecoflush)-31s create or flush ip set %(name)s
+ %(tablelist)-31s list ip set %(name)s
+ %(tableadd)-31s add %(addr)s to ip set %(name)s
+ %(tabledel)-31s remove %(addr)s from ip set %(name)s
+ %(tableflush)-31s flush ip set %(name)s
+ %(tabledestroy)-31s destroy ip set %(name)s
 ''' % ({'progname': ufw.common.programName, \
          'command': "COMMAND", \
          'commands': "Commands", \
@@ -165,7 +177,17 @@ Usage: %(progname)s %(command)s
          'appinfo': "app info PROFILE", \
          'profile': "PROFILE", \
          'appupdate': "app update PROFILE", \
-         'appdefault': "app default ARG"}))
+         'appdefault': "app default ARG", \
+         'tablecommands': "Table (ipset) commands", \
+         'tablecreate': "table NAME create [addr|net]", \
+         'tablecoflush': "table NAME create-or-flush [addr|net]", \
+         'tablelist': "table NAME list", \
+         'tableadd': "table NAME add ADDR", \
+         'tabledel': "table NAME del ADDR", \
+         'tableflush': "table NAME flush", \
+         'tabledestroy': "table NAME destroy", \
+         'name': "NAME", \
+         'addr': "ADDR"}))
 
     return (help_msg)
 
@@ -904,6 +926,32 @@ class UFWFrontend:
             raise UFWError(err_msg)
 
         return res
+
+    def do_table_action(self, action, data):
+        '''Perform a table (ipset) management action.'''
+        from ufw.table import UFWTableManager
+        tm = UFWTableManager(dryrun=self.backend.dryrun,
+                             datadir=self.backend.datadir)
+
+        name = data.get('name', '')
+
+        if action == 'table-create':
+            return tm.create(name, data.get('set_type', 'hash:ip'))
+        elif action == 'table-create-or-flush':
+            return tm.create_or_flush(name, data.get('set_type', 'hash:ip'))
+        elif action == 'table-list':
+            return tm.list(name)
+        elif action == 'table-add':
+            return tm.add_entry(name, data.get('addr', ''))
+        elif action == 'table-del':
+            return tm.del_entry(name, data.get('addr', ''))
+        elif action == 'table-flush':
+            return tm.flush(name)
+        elif action == 'table-destroy':
+            return tm.destroy(name)
+        else:
+            err_msg = _("Unsupported table action '%s'") % action
+            raise UFWError(err_msg)
 
     def continue_under_ssh(self):
         '''If running under ssh, prompt the user for confirmation'''

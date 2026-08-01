@@ -40,6 +40,9 @@ import ufw.applications
 from ufw.common import UFWError
 from ufw.util import debug
 
+# Pattern for table references in rule addresses: table(NAME)
+_TABLE_RE = re.compile(r'^table\(([a-zA-Z][a-zA-Z0-9_-]*)\)$')
+
 
 class UFWCommand:
     '''Generic class for parser commands.'''
@@ -300,16 +303,22 @@ class UFWCommandRule(UFWCommand):
                 elif arg == "from":
                     if i+1 < nargs:
                         try:
-                            faddr = argv[i+1].lower()
-                            if faddr == "any":
-                                faddr = "0.0.0.0/0"
-                                from_type = "any"
+                            faddr_raw = argv[i+1]
+                            tbl_m = _TABLE_RE.match(faddr_raw)
+                            if tbl_m:
+                                rule.src_table = tbl_m.group(1)
+                                from_type = "v4"
                             else:
-                                if ufw.util.valid_address(faddr, "6"):
-                                    from_type = "v6"
+                                faddr = faddr_raw.lower()
+                                if faddr == "any":
+                                    faddr = "0.0.0.0/0"
+                                    from_type = "any"
                                 else:
-                                    from_type = "v4"
-                            rule.set_src(faddr)
+                                    if ufw.util.valid_address(faddr, "6"):
+                                        from_type = "v6"
+                                    else:
+                                        from_type = "v4"
+                                rule.set_src(faddr)
                         except Exception:
                             raise
                         loc = "src"
@@ -322,16 +331,22 @@ class UFWCommandRule(UFWCommand):
                 elif arg == "to":
                     if i+1 < nargs:
                         try:
-                            saddr = argv[i+1].lower()
-                            if saddr == "any":
-                                saddr = "0.0.0.0/0"
-                                to_type = "any"
+                            saddr_raw = argv[i+1]
+                            tbl_m = _TABLE_RE.match(saddr_raw)
+                            if tbl_m:
+                                rule.dst_table = tbl_m.group(1)
+                                to_type = "v4"
                             else:
-                                if ufw.util.valid_address(saddr, "6"):
-                                    to_type = "v6"
+                                saddr = saddr_raw.lower()
+                                if saddr == "any":
+                                    saddr = "0.0.0.0/0"
+                                    to_type = "any"
                                 else:
-                                    to_type = "v4"
-                            rule.set_dst(saddr)
+                                    if ufw.util.valid_address(saddr, "6"):
+                                        to_type = "v6"
+                                    else:
+                                        to_type = "v4"
+                                rule.set_dst(saddr)
                         except Exception:
                             raise
                         loc = "dst"
@@ -788,6 +803,113 @@ class UFWCommandShow(UFWCommand):
             raise ValueError()
 
         return UFWParserResponse(action)
+
+
+class UFWCommandTable(UFWCommand):
+    '''Class for parsing ufw table commands.
+
+    Supported forms (argv[0] is always "table"):
+
+      table <name> create [addr]
+      table <name> create-or-flush [addr]
+      table <name> list
+      table <name> add <addr>
+      table <name> del <addr>
+      table <name> destroy
+      table <name> flush
+    '''
+    def __init__(self, command):
+        UFWCommand.__init__(self, 'table', command)
+
+    def parse(self, argv):
+        from ufw.table import valid_table_name
+
+        if not argv or argv[0].lower() != 'table':
+            raise ValueError()
+
+        if len(argv) < 3:
+            raise ValueError()
+
+        name = argv[1]
+        sub = argv[2].lower()
+
+        if not valid_table_name(name):
+            raise UFWError(_("Invalid table name '%s'") % name)
+
+        if sub in ('create', 'create-or-flush'):
+            set_type = 'hash:ip'
+            if len(argv) == 4:
+                type_arg = argv[3].lower()
+                if type_arg == 'addr':
+                    set_type = 'hash:ip'
+                elif type_arg == 'net':
+                    set_type = 'hash:net'
+                else:
+                    err_msg = _("Unsupported table type '%s' (use 'addr' or 'net')") % argv[3]
+                    raise UFWError(err_msg)
+            elif len(argv) != 3:
+                raise ValueError()
+            r = UFWParserResponse('table-' + sub)
+            r.data['type'] = 'table'
+            r.data['name'] = name
+            r.data['set_type'] = set_type
+            return r
+
+        elif sub == 'list':
+            if len(argv) != 3:
+                raise ValueError()
+            r = UFWParserResponse('table-list')
+            r.data['type'] = 'table'
+            r.data['name'] = name
+            return r
+
+        elif sub == 'destroy':
+            if len(argv) != 3:
+                raise ValueError()
+            r = UFWParserResponse('table-destroy')
+            r.data['type'] = 'table'
+            r.data['name'] = name
+            return r
+
+        elif sub == 'flush':
+            if len(argv) != 3:
+                raise ValueError()
+            r = UFWParserResponse('table-flush')
+            r.data['type'] = 'table'
+            r.data['name'] = name
+            return r
+
+        elif sub == 'add':
+            if len(argv) != 4:
+                raise ValueError()
+            r = UFWParserResponse('table-add')
+            r.data['type'] = 'table'
+            r.data['name'] = name
+            r.data['addr'] = argv[3]
+            return r
+
+        elif sub == 'del':
+            if len(argv) != 4:
+                raise ValueError()
+            r = UFWParserResponse('table-del')
+            r.data['type'] = 'table'
+            r.data['name'] = name
+            r.data['addr'] = argv[3]
+            return r
+
+        else:
+            raise ValueError()
+
+    def help(self, args):
+        return _('''\
+ table NAME create [addr|net] create ip set NAME (addr=single IPs, net=CIDRs)
+ table NAME create-or-flush [addr|net]
+                             create NAME or flush it if it exists
+ table NAME list             list contents of NAME
+ table NAME add ADDR         add ADDR to NAME
+ table NAME del ADDR         remove ADDR from NAME
+ table NAME flush            remove all entries from NAME
+ table NAME destroy          destroy NAME''')
 
 
 class UFWParserResponse:
